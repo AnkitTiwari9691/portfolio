@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#090a12">
+  <title>Portfolio Admin — Ankit Tiwari</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=20261224e">
+  <link rel="stylesheet" href="admin.css?v=20261224e">
+  <script src="assets/cms-config.js?v=20261224d"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="admin.js?v=20261224e" defer></script>
+</head>
+<body class="admin-page">
+  <main class="admin-shell">
+    <header class="admin-heading"><a class="brand" href="index.html"><span class="brand-mark">AT</span><span>ANKIT TIWARI<span class="brand-dot">.</span></span></a><a class="admin-back" href="index.html">View portfolio ↗</a></header>
+    <section id="setup-notice" class="admin-card" hidden>
+      <p class="eyebrow">ONE-TIME SETUP</p><h1>Connect shared editing</h1>
+      <p>This admin area uses Supabase for sign-in and shared portfolio storage. Finish the setup steps in <a href="README.md">the setup guide</a>, then refresh this page.</p>
+    </section>
+    <section id="login-panel" class="admin-card" hidden>
+      <p id="login-eyebrow" class="eyebrow">PORTFOLIO CONTENT</p><h1>Admin sign in</h1><p id="login-description">Sign in with the portfolio admin account to edit content shared with every visitor.</p>
+      <form id="login-form"><label for="admin-email">Admin ID / Email</label><input id="admin-email" type="text" autocomplete="username" placeholder="Enter admin ID" required><label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" placeholder="Enter password" required><p id="login-helper" class="login-helper" hidden></p><button id="login-submit" class="button button-primary" type="submit">Sign in <span aria-hidden="true">↗</span></button></form>
+      <div class="login-actions"><button id="reset-local-auth" class="text-action-btn" type="button" hidden>Reset local password</button></div>
+      <p id="login-status" class="admin-status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="editor-panel" class="admin-editor" hidden>
+      <div class="editor-toolbar">
+        <div><p id="editor-eyebrow" class="eyebrow">SIGNED IN</p><h1>Portfolio admin dashboard</h1></div>
+        <div class="toolbar-actions"><span id="save-status" role="status" aria-live="polite">Ready</span><button id="reset-content-button" class="button button-quiet" type="button" hidden>Reset default</button><button id="save-button" class="button button-primary" type="button">Save changes</button><button id="logout-button" class="button button-quiet" type="button">Sign out</button></div>
+      </div>
+      <p id="editor-hint" class="editor-hint">Add, remove, or edit any portfolio section below. Click Save changes when done, then open View portfolio ↗ to view the site.</p>
+
+      <div class="manager-panel" aria-label="Portfolio sections manager">
+        <div class="manager-tabs" role="tablist" aria-label="Portfolio sections">
+          <button class="tab-btn is-active" type="button" role="tab" aria-selected="true" data-tab="hero">Hero</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="about">About</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="skills">Skills</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="projects">Projects</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="education">Education</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="certificates">Certificates</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="contact">Contact</button>
+        </div>
+
+        <!-- HERO & PROFILE -->
+        <section class="tab-panel" data-panel="hero">
+          <div class="panel-header"><h2>Hero &amp; profile</h2></div>
+          <div class="panel-grid">
+            <div class="panel-stack">
+              <div class="panel-card">
+                <div class="panel-header"><h3>Profile text &amp; links</h3></div>
+                <form id="hero-copy-form" class="manager-form is-top">
+                  <label for="hero-eyebrow">Status / Location line</label>
+                  <input id="hero-eyebrow" type="text" placeholder="B.TECH STUDENT · BHOPAL, INDIA" required>
+                  <div class="two-col">
+                    <div><label for="hero-title-main">Headline text</label><input id="hero-title-main" type="text" placeholder="Aspiring AI &amp; ML" required></div>
+                    <div><label for="hero-title-accent">Highlight word</label><input id="hero-title-accent" type="text" placeholder="Developer." required></div>
+                  </div>
+                  <label for="hero-intro">Intro bio</label>
+                  <textarea id="hero-intro" rows="3" required></textarea>
+                  <div class="two-col">
+                    <div><label for="hero-cta-text">Header button label</label><input id="hero-cta-text" type="text" placeholder="Let’s talk"></div>
+                    <div><label for="hero-cta-url">Header button link</label><input id="hero-cta-url" type="text" placeholder="mailto:..."></div>
+                  </div>
+                  <div class="form-actions"><button class="button button-primary" type="submit">Update hero info</button></div>
+                </form>
+              </div>
+
+              <div class="panel-card">
+                <div class="panel-header"><h3>Resume image &amp; file</h3></div>
+                <form id="hero-resume-form" class="manager-form is-top">
+                  <label for="hero-resume-text">Resume button label</label>
+                  <input id="hero-resume-text" type="text" placeholder="Download resume">
+                  <div class="image-field">
+                    <label for="hero-resume-url">Resume file (Image, PDF, or DOCX)</label>
+                    <div class="image-controls">
+                      <label class="upload-btn">Upload resume (Image / PDF / DOCX)<input id="hero-resume-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label>
+                      <div class="image-control-links">
+                        <button id="hero-resume-default" class="text-action-btn" type="button" hidden>Use default DOCX</button>
+                        <button id="hero-resume-clear" class="text-action-btn" type="button" hidden>Remove file</button>
+                      </div>
+                    </div>
+                    <input id="hero-resume-url" type="text" placeholder="assets/Ankit_Tiwari_Resume_Portfolio_Theme.docx or URL">
+                    <div id="hero-resume-preview" class="image-preview-box resume-preview-box" hidden><img src="" alt="Resume image preview"></div>
+                    <div id="hero-resume-file-pill" class="cert-file-pill" hidden><span id="hero-resume-file-name">File attached</span></div>
+                  </div>
+                  <div class="form-actions"><button class="button button-primary" type="submit">Update resume</button></div>
+                </form>
+              </div>
+            </div>
+
+            <div class="panel-stack">
+              <div class="panel-card">
+                <div class="panel-header"><h3>Social links</h3><span id="social-count" class="panel-count"></span></div>
+                <div id="social-list" class="manager-list"></div>
+                <form id="social-form" class="manager-form">
+                  <input id="social-edit-index" type="hidden" value="">
+                  <div class="two-col">
+                    <div><label for="social-label">Label</label><input id="social-label" type="text" placeholder="e.g. GitHub" required></div>
+                    <div><label for="social-url">URL / mailto</label><input id="social-url" type="text" placeholder="https://..." required></div>
+                  </div>
+                  <div class="form-actions">
+                    <button id="social-submit" class="button button-primary" type="submit">+ Add social link</button>
+                    <button id="social-cancel" class="button button-quiet" type="button" hidden>Cancel</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="panel-card">
+                <div class="panel-header"><h3>Hero portrait photo</h3></div>
+                <form id="hero-photo-form" class="manager-form is-top">
+                  <div class="image-field">
+                    <div class="image-controls">
+                      <label class="upload-btn">Upload photo<input id="hero-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
+                      <button id="hero-image-clear" class="text-action-btn" type="button" hidden>Reset monogram</button>
+                    </div>
+                    <input id="hero-image-url" type="text" placeholder="Image URL or assets/ankit-photo.png">
+                    <div id="hero-image-preview" class="image-preview-box" hidden><img src="" alt="Hero portrait preview"></div>
+                  </div>
+                  <label for="hero-image-alt">Image alt text</label>
+                  <input id="hero-image-alt" type="text" placeholder="Portrait of Ankit Tiwari">
+                  <div class="form-actions"><button class="button button-primary" type="submit">Update portrait</button></div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section class="tab-panel" data-panel="about" hidden>
+          <div class="panel-header"><h2>About section</h2><label class="section-toggle"><input type="checkbox" data-section-toggle="about" checked><span>Visible on portfolio</span></label></div>
+          <div class="panel-grid">
+            <div class="panel-stack">
+              <div class="panel-card">
+                <div class="panel-header"><h3>About heading</h3></div>
+                <form id="about-lead-form" class="manager-form is-top">
+                  <div class="two-col">
+                    <div><label for="about-lead-main">Lead line</label><input id="about-lead-main" type="text" placeholder="I like learning" required></div>
+                    <div><label for="about-lead-accent">Highlight line</label><input id="about-lead-accent" type="text" placeholder="by building projects." required></div>
+                  </div>
+                  <div class="form-actions"><button class="button button-primary" type="submit">Update heading</button></div>
+                </form>
+              </div>
+
+              <div class="panel-card">
+                <div class="panel-header"><h3>About paragraphs</h3><span id="about-para-count" class="panel-count"></span></div>
+                <div id="about-para-list" class="manager-list"></div>
+                <form id="about-para-form" class="manager-form">
+                  <input id="about-para-edit-index" type="hidden" value="">
+                  <label for="about-para-text">Paragraph text</label>
+                  <textarea id="about-para-text" rows="3" placeholder="Write about yourself..." required></textarea>
+                  <div class="form-actions">
+                    <button id="about-para-submit" class="button button-primary" type="submit">+ Add paragraph</button>
+                    <button id="about-para-cancel" class="button button-quiet" type="button" hidden>Cancel</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header"><h3>Key highlights / stats</h3><span id="about-fact-count" class="panel-count"></span></div>
+              <div id="about-fact-list" class="manager-list"></div>
+              <form id="about-fact-form" class="manager-form">
+                <input id="about-fact-edit-index" type="hidden" value="">
+                <div class="two-col">
+                  <div><label for="about-fact-num">Number / Value</label><input id="about-fact-num" type="text" placeholder="e.g. 500+" required></div>
+                  <div><label for="about-fact-label">Caption</label><input id="about-fact-label" type="text" placeholder="e.g. DSA problems solved" required></div>
+                </div>
+                <div class="form-actions">
+                  <button id="about-fact-submit" class="button button-primary" type="submit">+ Add highlight</button>
+                  <button id="about-fact-cancel" class="button button-quiet" type="button" hidden>Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- SKILLS -->
+        <section class="tab-panel" data-panel="skills" hidden>
+          <div class="panel-header"><h2>Skills toolkit</h2><label class="section-toggle"><input type="checkbox" data-section-toggle="skills" checked><span>Visible on portfolio</span></label></div>
+          <div class="panel-grid">
+            <div class="panel-card">
+              <div class="panel-header"><h3>Existing skill categories</h3></div>
+              <div id="skill-cat-list" class="manager-list"></div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-header"><h3>Add / edit category</h3></div>
+              <form id="skill-cat-form" class="manager-form is-top">
+                <input id="skill-cat-edit-index" type="hidden" value="">
+                <label for="skill-cat-title">Category title</label>
+                <input id="skill-cat-title" type="text" placeholder="e.g. Frameworks &amp; Libraries" required>
+                <div class="chips-builder">
+                  <label>Skills in this category</label>
+                  <div id="skill-chip-drafts" class="draft-chip-list"></div>
+                  <div class="chip-add-row">
+                    <input id="skill-item-name" type="text" placeholder="Skill name (e.g. Python)">
+                    <input id="skill-item-note" type="text" placeholder="Level (optional)">
+                    <button id="skill-item-add" class="mini-btn" type="button">+ Skill</button>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button id="skill-cat-submit" class="button button-primary" type="submit">+ Add skill category</button>
+                  <button id="skill-cat-cancel" class="button button-quiet" type="button" hidden>Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- PROJECTS -->
+        <section class="tab-panel" data-panel="projects" hidden>
+          <div class="panel-header"><h2>Projects</h2><label class="section-toggle"><input type="checkbox" data-section-toggle="projects" checked><span>Visible on portfolio</span></label></div>
+          <div class="panel-grid">
+            <div class="panel-card">
+              <div class="panel-header"><h3>Existing projects</h3></div>
+              <div id="project-list" class="manager-list"></div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-header"><h3>Add / edit project</h3></div>
+              <form id="project-form" class="manager-form is-top">
+                <input id="proj-edit-index" type="hidden" value="">
+                <label for="proj-title">Project title</label>
+                <input id="proj-title" type="text" placeholder="e.g. Smart Campus AI" required>
+                <label for="proj-meta">Category / Tech stack</label>
+                <input id="proj-meta" type="text" placeholder="e.g. PYTHON · AI" required>
+                <label for="proj-desc">Description</label>
+                <textarea id="proj-desc" rows="3" placeholder="Short summary of the project..." required></textarea>
+                <div class="two-col">
+                  <div><label for="proj-live">Live preview URL (optional)</label><input id="proj-live" type="text" placeholder="https://..."></div>
+                  <div><label for="proj-github">GitHub URL (optional)</label><input id="proj-github" type="text" placeholder="https://github.com/..."></div>
+                </div>
+                <div class="image-field">
+                  <label for="proj-image-url">Project image (optional)</label>
+                  <div class="image-controls">
+                    <label class="upload-btn">Upload image<input id="proj-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
+                    <button id="proj-image-clear" class="text-action-btn" type="button" hidden>Remove image</button>
+                  </div>
+                  <input id="proj-image-url" type="text" placeholder="Or paste image URL / assets/...">
+                  <div id="proj-image-preview" class="image-preview-box" hidden><img src="" alt="Project preview"></div>
+                </div>
+                <div class="form-actions">
+                  <button id="proj-submit" class="button button-primary" type="submit">+ Add project</button>
+                  <button id="proj-cancel" class="button button-quiet" type="button" hidden>Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- EDUCATION & SEMESTERS -->
+        <section class="tab-panel" data-panel="education" hidden>
+          <div class="panel-header"><h2>Education &amp; CGPA</h2><label class="section-toggle"><input type="checkbox" data-section-toggle="education" checked><span>Visible on portfolio</span></label></div>
+          <div class="panel-grid">
+            <div class="panel-card">
+              <div class="panel-header"><h3>Semester CGPAs</h3><span id="sem-count" class="panel-count"></span></div>
+              <div id="semester-list" class="manager-list"></div>
+              <form id="semester-form" class="manager-form">
+                <input id="sem-edit-index" type="hidden" value="">
+                <div class="two-col">
+                  <div><label for="sem-label">Semester label</label><input id="sem-label" type="text" placeholder="e.g. Semester 4" required></div>
+                  <div><label for="sem-cgpa">CGPA / Score</label><input id="sem-cgpa" type="text" placeholder="e.g. 8.25 CGPA" required></div>
+                </div>
+                <div class="form-actions">
+                  <button id="sem-submit" class="button button-primary" type="submit">+ Add semester</button>
+                  <button id="sem-cancel" class="button button-quiet" type="button" hidden>Cancel</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header"><h3>Education entries</h3><span id="edu-count" class="panel-count"></span></div>
+              <div id="edu-list" class="manager-list"></div>
+              <form id="edu-form" class="manager-form">
+                <input id="edu-edit-index" type="hidden" value="">
+                <div class="two-col">
+                  <div><label for="edu-date">Years / Class</label><input id="edu-date" type="text" placeholder="e.g. 2024 — 2028" required></div>
+                  <div><label for="edu-tag">Badge (optional)</label><input id="edu-tag" type="text" placeholder="e.g. CURRENT"></div>
+                </div>
+                <label for="edu-school">Institution name</label>
+                <input id="edu-school" type="text" placeholder="e.g. Technocrats Institute of Technology" required>
+                <label for="edu-location">Degree / Board / Location</label>
+                <input id="edu-location" type="text" placeholder="e.g. Bhopal · B.Tech, AI &amp; ML" required>
+                <label for="edu-result">Result / Score pill (optional)</label>
+                <input id="edu-result" type="text" placeholder="e.g. 83% or 8.5 CGPA">
+                <div class="form-actions">
+                  <button id="edu-submit" class="button button-primary" type="submit">+ Add education</button>
+                  <button id="edu-cancel" class="button button-quiet" type="button" hidden>Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- CERTIFICATES -->
+        <section class="tab-panel" data-panel="certificates" hidden>
+          <div class="panel-header"><h2>Certificates</h2><label class="section-toggle"><input type="checkbox" data-section-toggle="certificates" checked><span>Visible on portfolio</span></label></div>
+          <div class="panel-grid">
+            <div class="panel-card">
+              <div class="panel-header"><h3>Existing certificates</h3></div>
+              <div id="cert-list" class="manager-list"></div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-header"><h3>Add / edit certificate</h3></div>
+              <form id="cert-form" class="manager-form is-top">
+                <input id="cert-edit-index" type="hidden" value="">
+                <label for="cert-title">Certificate name</label>
+                <input id="cert-title" type="text" placeholder="e.g. AWS Cloud Practitioner" required>
+                <div class="two-col">
+                  <div><label for="cert-type">Category</label><input id="cert-type" type="text" placeholder="CERTIFICATION" required></div>
+                  <div><label for="cert-sub">Issuer / Subtitle</label><input id="cert-sub" type="text" placeholder="Amazon Web Services" required></div>
+                </div>
+                <label for="cert-detail">Modal detail text (optional)</label>
+                <input id="cert-detail" type="text" placeholder="Auto-filled from category &amp; issuer if blank">
+                <label for="cert-verify">Verification URL (optional)</label>
+                <input id="cert-verify" type="text" placeholder="https://...">
+                <div class="image-field">
+                  <label for="cert-image-url">Certificate file (Image or PDF)</label>
+                  <div class="image-controls">
+                    <label class="upload-btn">Upload certificate (Image / PDF)<input id="cert-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" hidden></label>
+                    <button id="cert-image-clear" class="text-action-btn" type="button" hidden>Remove file</button>
+                  </div>
+                  <input id="cert-image-url" type="text" placeholder="Or paste image / PDF URL (assets/... or https://...)">
+                  <div id="cert-image-preview" class="image-preview-box" hidden><img src="" alt="Certificate preview"></div>
+                  <div id="cert-pdf-preview" class="cert-file-pill" hidden><span id="cert-pdf-name">PDF attached</span></div>
+                </div>
+                <div class="form-actions">
+                  <button id="cert-submit" class="button button-primary" type="submit">+ Add certificate</button>
+                  <button id="cert-cancel" class="button button-quiet" type="button" hidden>Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- CONTACT & FOOTER -->
+        <section class="tab-panel" data-panel="contact" hidden>
+          <div class="panel-header"><h2>Contact &amp; footer</h2><label class="section-toggle"><input type="checkbox" data-section-toggle="contact" checked><span>Visible on portfolio</span></label></div>
+          <div class="panel-grid">
+            <div class="panel-card">
+              <div class="panel-header"><h3>Contact text &amp; footer</h3></div>
+              <form id="contact-copy-form" class="manager-form is-top">
+                <div class="two-col">
+                  <div><label for="contact-title-main">Heading text</label><input id="contact-title-main" type="text" placeholder="Have a project in" required></div>
+                  <div><label for="contact-title-accent">Highlight word</label><input id="contact-title-accent" type="text" placeholder="mind?" required></div>
+                </div>
+                <label for="contact-desc">Description</label>
+                <textarea id="contact-desc" rows="2" required></textarea>
+                <div class="two-col">
+                  <div><label for="contact-cta-text">Button label</label><input id="contact-cta-text" type="text" placeholder="Send me an email"></div>
+                  <div><label for="contact-cta-url">Button link</label><input id="contact-cta-url" type="text" placeholder="mailto:..."></div>
+                </div>
+                <label for="footer-note">Footer credit line</label>
+                <input id="footer-note" type="text" placeholder="Designed &amp; developed by Ankit Tiwari">
+                <div class="form-actions"><button class="button button-primary" type="submit">Update contact &amp; footer</button></div>
+              </form>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header"><h3>Contact channels</h3><span id="contact-link-count" class="panel-count"></span></div>
+              <div id="contact-link-list" class="manager-list"></div>
+              <form id="contact-link-form" class="manager-form">
+                <input id="contact-link-edit-index" type="hidden" value="">
+                <div class="two-col">
+                  <div><label for="contact-link-label">Channel label</label><input id="contact-link-label" type="text" placeholder="e.g. EMAIL or TELEGRAM" required></div>
+                  <div><label for="contact-link-value">Display text</label><input id="contact-link-value" type="text" placeholder="e.g. you@example.com" required></div>
+                </div>
+                <label for="contact-link-url">Destination URL / mailto / tel</label>
+                <input id="contact-link-url" type="text" placeholder="mailto:... or https://..." required>
+                <div class="form-actions">
+                  <button id="contact-link-submit" class="button button-primary" type="submit">+ Add contact channel</button>
+                  <button id="contact-link-cancel" class="button button-quiet" type="button" hidden>Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <div id="admin-toast" class="admin-toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
