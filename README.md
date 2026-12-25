@@ -1,16 +1,17 @@
 # Ankit Tiwari portfolio
 
-Responsive portfolio website built with HTML, CSS and JavaScript. The public site works without an account or backend. The shared admin editor at `/admin.html` becomes available after the one-time Supabase setup below.
+Responsive portfolio website built with HTML, CSS and JavaScript. The site has no backend or database. The admin editor at `/admin.html` signs in with a predefined ID and password.
 
-## Shared admin setup
+## Admin editing
 
-1. Create a Supabase project and open its SQL Editor.
-2. Run the contents of [`supabase-setup.sql`](supabase-setup.sql). The policy only allows `ankitboss9691@gmail.com` to update portfolio content. To use a different admin email, change it in the SQL policy and in `assets/cms-config.js` before running the setup.
-3. In Supabase Authentication, create the admin user for that email with a password. Keep public sign-ups disabled; create the account from the Supabase dashboard.
-4. In Project Settings → API, copy the project URL and the **publishable/anon** key into `assets/cms-config.js` as `url` and `anonKey`. These are public client values. Never put a service-role key or admin password in this file.
-5. Upload the full contents of this folder to the same static host. Visit `/admin.html`, sign in, edit text in the preview, click links to change their destinations or images to change their source and alt description, then choose **Save changes**. Saved content is shared with every visitor.
+1. Open `/admin.html` and sign in with the predefined admin ID and password (set in `admin.js`; only a SHA-256 hash of the password is stored).
+2. Edit the content. Changes are kept as a draft in the browser you are using.
+3. Click **Save changes**. This downloads `content.json`.
+4. Replace `content.json` in the repo root with the downloaded file and commit it. Visitors see the new content after the host redeploys.
 
-The portfolio can still be previewed without Supabase; it will show the included default content. Until the connection is configured, the admin page displays the setup notice and does not claim that edits were saved.
+To change the admin ID or password, edit `assets/cms-config.js` (ID) and the hash constants in `admin.js` (`PREDEFINED_PASSWORD_SHA256`, `PREDEFINED_PASSWORD_FALLBACK`). Generate a hash with `echo -n 'your-password' | sha256sum`.
+
+Security note: this is a static site, so the check runs in the visitor's browser. Anyone who reads the page source can see the hash and try to crack it. Use a strong password you don't use elsewhere.
 
 ## Preview locally
 
@@ -24,7 +25,7 @@ Open <http://localhost:8000>. A local file preview (`file://`) is not supported 
 
 ## Deploy
 
-Upload this folder as the site root on a static host such as Netlify, GitHub Pages or Cloudflare Pages. No build command is required. Configure Supabase as above before enabling shared editing. Keep `supabase-setup.sql` for account setup; it is not linked from the public portfolio.
+Upload this folder as the site root on a static host such as Netlify, GitHub Pages or Cloudflare Pages. No build command is required. Commit `content.json` alongside the site when you publish edits.
 
 ## Portfolio details
 

@@ -10,16 +10,11 @@
   <link rel="stylesheet" href="styles.css?v=20261224e">
   <link rel="stylesheet" href="admin.css?v=20261224e">
   <script src="assets/cms-config.js?v=20261224d"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="admin.js?v=20261224e" defer></script>
 </head>
 <body class="admin-page">
   <main class="admin-shell">
     <header class="admin-heading"><a class="brand" href="index.html"><span class="brand-mark">AT</span><span>ANKIT TIWARI<span class="brand-dot">.</span></span></a><a class="admin-back" href="index.html">View portfolio ↗</a></header>
-    <section id="setup-notice" class="admin-card" hidden>
-      <p class="eyebrow">ONE-TIME SETUP</p><h1>Connect shared editing</h1>
-      <p>This admin area uses Supabase for sign-in and shared portfolio storage. Finish the setup steps in <a href="README.md">the setup guide</a>, then refresh this page.</p>
-    </section>
     <section id="login-panel" class="admin-card" hidden>
       <p id="login-eyebrow" class="eyebrow">PORTFOLIO CONTENT</p><h1>Admin sign in</h1><p id="login-description">Sign in with the portfolio admin account to edit content shared with every visitor.</p>
       <form id="login-form"><label for="admin-email">Admin ID / Email</label><input id="admin-email" type="text" autocomplete="username" placeholder="Enter admin ID" required><label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" placeholder="Enter password" required><p id="login-helper" class="login-helper" hidden></p><button id="login-submit" class="button button-primary" type="submit">Sign in <span aria-hidden="true">↗</span></button></form>

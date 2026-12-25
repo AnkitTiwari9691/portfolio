@@ -137,37 +137,18 @@ function syncDefaultCertificationsOnce(doc) {
 }
 
 async function restoreSharedPortfolio() {
-  const cfg = window.PORTFOLIO_CMS || {};
-  if (!cfg.url || !cfg.anonKey) {
-    if (!isLocalPreviewHost()) return;
-    try {
-      const saved = localStorage.getItem(LOCAL_CONTENT_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        applyPortfolioContent(parsed);
-        const migratedSpring = syncSpringBootSkillOnce(document);
-        const migratedCerts = syncDefaultCertificationsOnce(document);
-        if (migratedSpring || migratedCerts) {
-          const mainEl = document.querySelector('main');
-          if (mainEl) {
-            parsed.main = mainEl.outerHTML;
-            localStorage.setItem(LOCAL_CONTENT_KEY, JSON.stringify(parsed));
-          }
-        }
-      }
-    } catch (error) {
-      console.info('Local portfolio preview content could not be restored.', error);
-    }
-    return;
-  }
   try {
-    const endpoint = `${cfg.url.replace(/\/$/, '')}/rest/v1/portfolio_content?id=eq.main&select=content`;
-    const response = await fetch(endpoint, { headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` } });
-    if (!response.ok) return;
-    const rows = await response.json();
-    applyPortfolioContent(rows?.[0]?.content);
+    const response = await fetch(`content.json?ts=${Date.now()}`, { cache: 'no-store' });
+    if (response.ok) applyPortfolioContent(await response.json());
   } catch (error) {
     console.info('Shared portfolio content is unavailable; showing the published default.', error);
+  }
+  if (!isLocalPreviewHost()) return;
+  try {
+    const saved = localStorage.getItem(LOCAL_CONTENT_KEY);
+    if (saved) applyPortfolioContent(JSON.parse(saved));
+  } catch (error) {
+    console.info('Local portfolio preview content could not be restored.', error);
   }
 }
 

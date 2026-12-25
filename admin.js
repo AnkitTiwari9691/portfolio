@@ -13,10 +13,7 @@
   const CERT_ICONS = ['✳', '◈', '⌁', '⌘'];
 
   const cfg = window.PORTFOLIO_CMS || {};
-  const configured = Boolean(cfg.url && cfg.anonKey && window.supabase);
-  const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
 
-  const setup = document.querySelector('#setup-notice');
   const login = document.querySelector('#login-panel');
   const editor = document.querySelector('#editor-panel');
   const loginEyebrow = document.querySelector('#login-eyebrow');
@@ -37,13 +34,7 @@
   const saveStatus = document.querySelector('#save-status');
   const toastEl = document.querySelector('#admin-toast');
 
-  if (!configured && !isLocalHost) {
-    setup.hidden = false;
-    return;
-  }
-
   let portfolioDoc = null;
-  let supabaseClient = null;
   let toastTimer = null;
   const getPreviewDoc = () => portfolioDoc;
 
@@ -178,6 +169,28 @@
   const resetCallbacks = [];
   const flushCallbacks = [];
 
+  function downloadContentJson(content) {
+    const blob = new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'content.json';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function fetchSharedContent() {
+    try {
+      const response = await fetch(`content.json?ts=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) return null;
+      return await response.json();
+    } catch {
+      return null;
+    }
+  }
+
   async function persistChanges(successMessage = 'Changes saved.') {
     const doc = getPreviewDoc();
     if (!doc) {
@@ -185,26 +198,6 @@
       return false;
     }
     const content = collectPortfolioContent(doc);
-
-    if (configured && supabaseClient) {
-      const sessionResult = await supabaseClient.auth.getSession();
-      const session = sessionResult.data.session;
-      const adminEmail = (cfg.adminEmail || '').toLowerCase();
-      if (!session || (adminEmail && session.user.email?.toLowerCase() !== adminEmail)) {
-        setSaveStatus('Please sign in again.', 'error');
-        return false;
-      }
-      setSaveStatus('Saving…');
-      const { error } = await supabaseClient.from('portfolio_content')
-        .update({ content, updated_at: new Date().toISOString() })
-        .eq('id', 'main');
-      if (error) {
-        setSaveStatus(`Could not save: ${error.message}`, 'error');
-        return false;
-      }
-      setSaveStatus(successMessage, 'saved');
-      return true;
-    }
 
     try {
       localStorage.setItem(LOCAL_CONTENT_KEY, JSON.stringify(content));
@@ -309,7 +302,7 @@
   }
 
   function readBinaryFileAsDataUrl(file, { mime, safePattern, label, sizeError }) {
-    if (!configured && file.size > MAX_LOCAL_PDF_BYTES) {
+    if (file.size > MAX_LOCAL_PDF_BYTES) {
       return Promise.reject(new Error(sizeError));
     }
     return new Promise((resolve, reject) => {
@@ -2191,22 +2184,15 @@
       const parsedDoc = new DOMParser().parseFromString(html, 'text/html');
 
       if (!ignoreSaved) {
-        if (configured && supabaseClient) {
-          const { data } = await supabaseClient
-            .from('portfolio_content')
-            .select('content')
-            .eq('id', 'main')
-            .maybeSingle();
-          if (data?.content) applyContentToDoc(parsedDoc, data.content);
-        } else {
-          const savedLocal = readStorageJson(LOCAL_CONTENT_KEY);
-          if (savedLocal) {
-            applyContentToDoc(parsedDoc, savedLocal);
-            const migratedSpring = syncSpringBootSkillOnce(parsedDoc);
-            const migratedCerts = syncDefaultCertificationsOnce(parsedDoc);
-            if (migratedSpring || migratedCerts) {
-              localStorage.setItem(LOCAL_CONTENT_KEY, JSON.stringify(collectPortfolioContent(parsedDoc)));
-            }
+        const shared = await fetchSharedContent();
+        if (shared) applyContentToDoc(parsedDoc, shared);
+        const savedLocal = readStorageJson(LOCAL_CONTENT_KEY);
+        if (savedLocal) {
+          applyContentToDoc(parsedDoc, savedLocal);
+          const migratedSpring = syncSpringBootSkillOnce(parsedDoc);
+          const migratedCerts = syncDefaultCertificationsOnce(parsedDoc);
+          if (migratedSpring || migratedCerts) {
+            localStorage.setItem(LOCAL_CONTENT_KEY, JSON.stringify(collectPortfolioContent(parsedDoc)));
           }
         }
       }
@@ -2233,60 +2219,15 @@
     return `fnv1a-${(hash >>> 0).toString(16)}`;
   }
 
-  if (configured) {
-    const adminEmail = (cfg.adminEmail || '').toLowerCase();
-    supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
-
-    const showState = async session => {
-      const allowed = Boolean(session && (!adminEmail || session.user.email?.toLowerCase() === adminEmail));
-      login.hidden = allowed;
-      editor.hidden = !allowed;
-      if (session && !allowed) {
-        await supabaseClient.auth.signOut();
-        status.textContent = `This account is not authorized. Use ${cfg.adminEmail}.`;
-      }
-      if (allowed) {
-        emailInput.value = session.user.email;
-        if (!portfolioDoc) await loadPortfolioDoc();
-      }
-    };
-
-    supabaseClient.auth.getSession().then(({ data }) => showState(data.session));
-    supabaseClient.auth.onAuthStateChange((_event, session) => showState(session));
-
-    loginForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      status.textContent = 'Signing in…';
-      const { error } = await supabaseClient.auth.signInWithPassword({
-        email: emailInput.value.trim(),
-        password: passwordInput.value
-      });
-      status.textContent = error ? error.message : 'Signed in.';
-    });
-
-    logoutButton.addEventListener('click', () => {
-      portfolioDoc = null;
-      supabaseClient.auth.signOut();
-    });
-
-    saveButton.addEventListener('click', async () => {
-      flushCallbacks.forEach(fn => fn());
-      await persistChanges('Saved and live for everyone.');
-    });
-    return;
-  }
-
-  // Local browser preview mode: active only on localhost when Supabase is not configured.
+  // Admin sign-in with the predefined ID and password, checked in the browser.
   const predefinedAdminId = (cfg.adminEmail || 'ankittiwarione86@gmail.com').trim().toLowerCase();
-  const PREDEFINED_PASSWORD_SHA256 = '3e1281a4098dc6e4f2d1a0361f2391d9a2b2c796da3c01e4490594c160425072';
-  const PREDEFINED_PASSWORD_FALLBACK = 'fnv1a-a5a78a30';
+  const PREDEFINED_PASSWORD_SHA256 = 'bc32a5cc0478d9e2e647349f88f838d979c6d50960f80e3a26174e07c54e01e8';
+  const PREDEFINED_PASSWORD_FALLBACK = 'fnv1a-3ce3b791';
   localStorage.removeItem(LOCAL_ADMIN_KEY);
 
   loginEyebrow.textContent = 'ADMIN ACCESS';
-  editorEyebrow.textContent = 'LOCAL PREVIEW · SIGNED IN';
-  editorHint.textContent = 'Every add, edit, or delete saves automatically in this browser. Click View portfolio ↗ to see your updates live.';
+  editorEyebrow.textContent = 'EDITOR · SIGNED IN';
+  editorHint.textContent = 'Changes are kept as a draft in this browser. Click Save changes to download content.json, then commit it to the repo to publish.';
   resetContentButton.hidden = false;
   resetLocalAuthBtn.hidden = true;
   loginHelper.hidden = true;
@@ -2341,7 +2282,8 @@
 
   saveButton.addEventListener('click', async () => {
     flushCallbacks.forEach(fn => fn());
-    await persistChanges('Saved locally — open View portfolio ↗.');
+    const saved = await persistChanges('Draft saved. content.json downloaded: commit it to publish.');
+    if (saved) downloadContentJson(collectPortfolioContent(getPreviewDoc()));
   });
 
   resetContentButton.addEventListener('click', () => {

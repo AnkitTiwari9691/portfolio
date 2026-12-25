@@ -1,7 +1,5 @@
-// Configure Supabase here for shared portfolio editing across all visitors.
-// When url and anonKey are left blank on localhost, admin.html runs in local browser preview mode.
+// Predefined admin sign-in. The admin ID and a SHA-256 hash of the password are
+// checked in the browser. The plain password is not stored in this repo.
 window.PORTFOLIO_CMS = {
-  url: '',
-  anonKey: '',
   adminEmail: 'ankittiwarione86@gmail.com'
 };
