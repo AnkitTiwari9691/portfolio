@@ -169,6 +169,67 @@
   const resetCallbacks = [];
   const flushCallbacks = [];
 
+  const GITHUB_TOKEN_KEY = 'portfolio_github_token';
+
+  function utf8ToBase64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(binary);
+  }
+
+  function getGitHubToken({ forcePrompt = false } = {}) {
+    let token = forcePrompt ? '' : (sessionStorage.getItem(GITHUB_TOKEN_KEY) || '');
+    if (!token) {
+      token = (window.prompt(
+        'Paste a GitHub token with Contents: Read and write access to the portfolio repo. It stays in this browser tab only.'
+      ) || '').trim();
+      if (token) sessionStorage.setItem(GITHUB_TOKEN_KEY, token);
+    }
+    return token;
+  }
+
+  async function publishContentToGitHub(content) {
+    const gh = (window.PORTFOLIO_CMS || {}).github;
+    if (!gh || !gh.owner || !gh.repo) throw new Error('GitHub publishing is not configured in assets/cms-config.js.');
+    let token = getGitHubToken();
+    if (!token) throw new Error('No GitHub token entered, so the change was not published.');
+
+    const url = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${gh.path}`;
+    const request = (method, body) => fetch(method === 'GET' ? `${url}?ref=${encodeURIComponent(gh.branch)}` : url, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json'
+      },
+      body: body ? JSON.stringify(body) : undefined
+    });
+
+    let current = await request('GET');
+    if (current.status === 401 || current.status === 403) {
+      sessionStorage.removeItem(GITHUB_TOKEN_KEY);
+      throw new Error('GitHub rejected the token. Save again and paste a valid token.');
+    }
+    let sha;
+    if (current.ok) sha = (await current.json()).sha;
+    else if (current.status !== 404) throw new Error(`Could not read ${gh.path} from GitHub (${current.status}).`);
+
+    const response = await request('PUT', {
+      message: 'Update portfolio content from admin',
+      content: utf8ToBase64(JSON.stringify(content, null, 2)),
+      branch: gh.branch,
+      ...(sha ? { sha } : {})
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      throw new Error(`GitHub did not accept the change (${response.status}). ${detail.slice(0, 160)}`);
+    }
+  }
+
   function downloadContentJson(content) {
     const blob = new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -2282,8 +2343,17 @@
 
   saveButton.addEventListener('click', async () => {
     flushCallbacks.forEach(fn => fn());
-    const saved = await persistChanges('Draft saved. content.json downloaded: commit it to publish.');
-    if (saved) downloadContentJson(collectPortfolioContent(getPreviewDoc()));
+    const saved = await persistChanges('Saving…');
+    if (!saved) return;
+    const content = collectPortfolioContent(getPreviewDoc());
+    setSaveStatus('Publishing to the live site…');
+    try {
+      await publishContentToGitHub(content);
+      setSaveStatus('Published. The live site updates after the host redeploys (usually within a minute).', 'saved');
+    } catch (error) {
+      downloadContentJson(content);
+      setSaveStatus(`${error.message} Your edits are kept in this browser and content.json was downloaded as a backup.`, 'error');
+    }
   });
 
   resetContentButton.addEventListener('click', () => {
