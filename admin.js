@@ -244,7 +244,9 @@
 
   async function fetchSharedContent() {
     try {
-      const response = await fetch(`content.json?ts=${Date.now()}`, { cache: 'no-store' });
+      const cfg = window.PORTFOLIO_CMS || {};
+      const source = cfg.contentUrl || 'content.json';
+      const response = await fetch(`${source}${source.includes('?') ? '&' : '?'}ts=${Date.now()}`, { cache: 'no-store' });
       if (!response.ok) return null;
       return await response.json();
     } catch {

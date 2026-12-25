@@ -9,5 +9,7 @@ window.PORTFOLIO_CMS = {
     repo: 'portfolio',
     branch: 'main',
     path: 'content.json'
-  }
+  },
+  // Public site reads content straight from GitHub, so a commit goes live without a redeploy.
+  contentUrl: 'https://raw.githubusercontent.com/AnkitTiwari9691/portfolio/main/content.json'
 };

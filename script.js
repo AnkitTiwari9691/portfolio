@@ -138,7 +138,9 @@ function syncDefaultCertificationsOnce(doc) {
 
 async function restoreSharedPortfolio() {
   try {
-    const response = await fetch(`content.json?ts=${Date.now()}`, { cache: 'no-store' });
+    const cfg = window.PORTFOLIO_CMS || {};
+    const source = cfg.contentUrl || 'content.json';
+    const response = await fetch(`${source}${source.includes('?') ? '&' : '?'}ts=${Date.now()}`, { cache: 'no-store' });
     if (response.ok) applyPortfolioContent(await response.json());
   } catch (error) {
     console.info('Shared portfolio content is unavailable; showing the published default.', error);
